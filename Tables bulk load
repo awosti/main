@@ -1,0 +1,361 @@
+--- Tables bulk load ---
+
+#Patients:
+
+import pandas as pd
+import mysql.connector
+
+# 1. Read CSV
+df = pd.read_csv('/Users/francisconavarrete/Desktop/itiom6265/patients.csv')
+
+
+df["patient_id"] = (
+    df["patient_id"]
+    .astype(str)           # make sure it's string
+    .str.extract(r'(\d+)') # take only the digits
+    .astype(int)           # convert to integer
+)
+
+# 2. Connect to MySQL
+conn = mysql.connector.connect(
+    host="db-mysql-itom-do-user-28250611-0.j.db.ondigitalocean.com",
+    port=25060,
+    user="4992_fra",
+    password="Pass2025_4992",
+    database="4992_fra"
+)
+cursor = conn.cursor()
+
+# 3. Insert rows
+for _, row in df.iterrows():
+    cursor.execute("""
+        INSERT INTO patients (
+            patient_id,
+            first_name,
+            last_name,
+            gender,
+            date_of_birth,
+            contact_number,
+            address,
+            registration_date,
+            insurance_provider,
+            insurance_number,
+            email
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    """, (
+        row["patient_id"],
+        row["first_name"],
+        row["last_name"],
+        row["gender"],
+        row["date_of_birth"],
+        row["contact_number"],
+        row["address"],
+        row["registration_date"],
+        row["insurance_provider"],
+        row["insurance_number"],
+        row["email"]
+    ))
+
+conn.commit()
+cursor.close()
+conn.close()
+
+print("Loaded patients successfully!")
+
+#Doctors: 
+
+### Doctors
+df3 = pd.read_csv('/Users/francisconavarrete/Desktop/itiom6265/doctors.csv')
+df3.head(10)
+
+df4 = df3.copy()
+
+df4["doctor_id"] = (
+    df4["doctor_id"]
+    .astype(str)           # make sure it's string
+    .str.extract(r'(\d+)') # take only the digits
+    .astype(int)           # convert to integer
+)
+
+df4["years_experience"] = df4["years_experience"].astype(int)
+
+import mysql.connector
+
+# 1️Start from the DataFrame you already showed (df3)
+dfa = df3.copy()   # make sure we use df3, not some old df
+
+# Optional: reset index in case doctor_id was turned into the index earlier
+dfa = dfa.reset_index(drop=True)
+
+# Strip any accidental spaces from column names
+dfa.columns = dfa.columns.str.strip()
+
+print("Columns I'm using:", dfa.columns.tolist())
+
+# Safety check
+if "doctor_id" not in dfa.columns:
+    raise ValueError(f"'doctor_id' not found. Current columns: {df.columns.tolist()}")
+
+# 2️ Normalize doctor_id: 'D001' -> 1, 'D010' -> 10, etc.
+dfa["doctor_id"] = (
+    dfa["doctor_id"]
+    .astype(str)
+    .str.extract(r"(\d+)")[0]
+    .astype(int)
+)
+
+# Ensure years_experience is int
+dfa["years_experience"] = dfa["years_experience"].astype(int)
+
+# 3️ Connect to MySQL
+# 2. Connect to MySQL
+conn = mysql.connector.connect(
+    host="db-mysql-itom-do-user-28250611-0.j.db.ondigitalocean.com",
+    port=25060,
+    user="4992_fra",
+    password="Pass2025_4992",
+    database="4992_fra"
+)
+cursor = conn.cursor()
+
+
+# Optional: clear table if you're reloading
+# cursor.execute("DELETE FROM doctors")
+# conn.commit()
+
+# 4️ Insert into doctors
+insert_sql = """
+    INSERT INTO doctors (
+        doctor_id,
+        first_name,
+        last_name,
+        specialization,
+        phone_number,
+        years_experience,
+        hospital_branch,
+        email
+    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+"""
+
+for _, row in dfa.iterrows():
+    cursor.execute(
+        insert_sql,
+        (
+            int(row["doctor_id"]),
+            row["first_name"],
+            row["last_name"],
+            row["specialization"],
+            row["phone_number"],
+            int(row["years_experience"]),
+            row["hospital_branch"],
+            row["email"],
+        ),
+    )
+
+conn.commit()
+cursor.close()
+conn.close()
+
+print("✅ Doctors loaded successfully!")
+
+#appointments: 
+# 1. Read CSV
+df2 = pd.read_csv('/Users/francisconavarrete/Desktop/itiom6265/appointments.csv')
+df2.head(10)
+
+
+df2["appointment_id"] = (
+    df2["appointment_id"]
+    .astype(str)           # make sure it's string
+    .str.extract(r'(\d+)') # take only the digits
+    .astype(int)           # convert to integer
+)
+
+df2["doctor_id"] = (
+    df2["doctor_id"]
+    .astype(str)           # make sure it's string
+    .str.extract(r'(\d+)') # take only the digits
+    .astype(int)           # convert to integer
+)
+
+df2["patient_id"] = (
+    df2["patient_id"]
+    .astype(str)           # make sure it's string
+    .str.extract(r'(\d+)') # take only the digits
+    .astype(int)           # convert to integer
+)
+
+# 2. Connect to MySQL
+conn = mysql.connector.connect(
+    host="db-mysql-itom-do-user-28250611-0.j.db.ondigitalocean.com",
+    port=25060,
+    user="4992_fra",
+    password="Pass2025_4992",
+    database="4992_fra"
+)
+cursor = conn.cursor()
+
+insert_sql = """
+    INSERT INTO appointments (
+        appointment_id,
+        patient_id,
+        doctor_id,
+        appointment_date,
+        appointment_time,
+        reason_for_visit,
+        status
+    ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+"""
+
+for _, row in df2.iterrows():
+    cursor.execute(
+        insert_sql,
+        (
+            row["appointment_id"],
+            row["patient_id"],
+            row["doctor_id"],
+            row["appointment_date"],
+            row["appointment_time"],
+            row["reason_for_visit"],
+            row["status"],
+        ),
+    )
+
+conn.commit()
+cursor.close()
+conn.close()
+
+print("✅ Appointments loaded successfully!")
+
+#Treatments: 
+
+dft = pd.read_csv('/Users/francisconavarrete/Desktop/itiom6265/treatments.csv')
+dft.head(10)
+
+dft["treatment_id"] = (
+    dft["treatment_id"]
+    .astype(str)           
+    .str.extract(r'(\d+)') 
+    .astype(int)           
+)
+
+dft["appointment_id"] = (
+    dft["appointment_id"]
+    .astype(str)           
+    .str.extract(r'(\d+)') 
+    .astype(int)           
+)
+
+dft["cost"] = pd.to_numeric(dft["cost"])
+
+conn = mysql.connector.connect(
+    host="db-mysql-itom-do-user-28250611-0.j.db.ondigitalocean.com",
+    port=25060,
+    user="4992_fra",
+    password="Pass2025_4992",
+    database="4992_fra"
+)
+cursor = conn.cursor()
+
+# ------------------------------
+# 5. Insert rows into treatments
+# ------------------------------
+insert_sql = """
+    INSERT INTO treatments (
+        treatment_id,
+        appointment_id,
+        treatment_type,
+        description,
+        cost,
+        treatment_date
+    ) VALUES (%s, %s, %s, %s, %s, %s)
+"""
+
+for _, row in dft.iterrows():
+    cursor.execute(
+        insert_sql,
+        (
+            int(row["treatment_id"]),
+            int(row["appointment_id"]),
+            row["treatment_type"],
+            row["description"],
+            float(row["cost"]),
+            row["treatment_date"],   # pandas will pass date/datetime; MySQL connector handles it
+        ),
+    )
+
+conn.commit()
+cursor.close()
+conn.close()
+
+print("✅ Treatments loaded successfully!")
+
+
+#Billing: 
+
+dfb = pd.read_csv('/Users/francisconavarrete/Desktop/itiom6265/billing.csv')
+dfb.head(10)
+
+dfb["bill_id"] = (
+    dfb["bill_id"]
+    .astype(str)           
+    .str.extract(r'(\d+)') 
+    .astype(int)           
+)
+
+dfb["patient_id"] = (
+    dfb["patient_id"]
+    .astype(str)           
+    .str.extract(r'(\d+)') 
+    .astype(int)           
+)
+
+
+dfb["treatment_id"] = (
+    dfb["treatment_id"]
+    .astype(str)           
+    .str.extract(r'(\d+)') 
+    .astype(int)           
+)
+
+conn = mysql.connector.connect(
+    host="db-mysql-itom-do-user-28250611-0.j.db.ondigitalocean.com",
+    port=25060,
+    user="4992_fra",
+    password="Pass2025_4992",
+    database="4992_fra"
+)
+cursor = conn.cursor()
+
+insert_sql = """
+    INSERT INTO billing (
+        bill_id,
+        patient_id,
+        treatment_id,
+        bill_date,
+        amount,
+        payment_method,
+        payment_status
+    ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+"""
+
+for _, row in dfb.iterrows():
+    cursor.execute(
+        insert_sql,
+        (
+            int(row["bill_id"]),
+            int(row["patient_id"]),
+            int(row["treatment_id"]),
+            row["bill_date"],
+            float(row["amount"]),
+            row["payment_method"],
+            row["payment_status"],
+        ),
+    )
+
+conn.commit()
+cursor.close()
+conn.close()
+
+print("✅ Billing loaded successfully!")
+
