@@ -1,5 +1,3 @@
------- Code v2 ------
-
 # emr_app.py
 # EMR Dashboard using Streamlit + MySQL
 # Minimal UI inspired by Cartier LOVE configurator
